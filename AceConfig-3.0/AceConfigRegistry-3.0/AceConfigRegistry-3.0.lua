@@ -11,7 +11,7 @@
 -- @release $Id$
 local CallbackHandler = LibStub("CallbackHandler-1.0")
 
-local MAJOR, MINOR = "AceConfigRegistry-3.0", 23
+local MAJOR, MINOR = "AceConfigRegistry-3.0", 24
 local AceConfigRegistry = LibStub:NewLibrary(MAJOR, MINOR)
 
 if not AceConfigRegistry then return end
@@ -176,6 +176,7 @@ local typedkeys={
 	},
 	multiselect={
 		values=ismethodtable,
+		sorting=optmethodtable,
 		style=optstring,
 		tristate=optbool,
 		control=optstring,
