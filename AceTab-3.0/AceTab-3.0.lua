@@ -4,7 +4,7 @@
 -- @name AceTab-3.0
 -- @release $Id$
 
-local ACETAB_MAJOR, ACETAB_MINOR = 'AceTab-3.0', 11
+local ACETAB_MAJOR, ACETAB_MINOR = 'AceTab-3.0', 12
 local AceTab, oldminor = LibStub:NewLibrary(ACETAB_MAJOR, ACETAB_MINOR)
 
 if not AceTab then return end -- No upgrade needed
@@ -33,18 +33,40 @@ local function getTextBeforeCursor(this, start)
 	return strsub(this:GetText(), start or 1, this:GetCursorPosition())
 end
 
--- Hook OnTabPressed and OnTextChanged for the frame, give it an empty matches table, and set its curMatch to 0, if we haven't done so already.
+local chatEditBoxes = {}
+local customTabHooked = false
+
+local function isChatEditBox(f)
+	for i = 1, NUM_CHAT_WINDOWS do
+		if f == _G["ChatFrame"..i.."EditBox"] then
+			return true
+		end
+	end
+	return false
+end
+
+-- Use Blizzard's secure tab completion hook for chat edit boxes to avoid
+-- tainting protected slash commands. Other edit boxes use OnTabPressed directly.
+-- Initialise each frame's match table and current match index only once.
 local function hookFrame(f)
 	if f.hookedByAceTab3 then return end
+
 	f.hookedByAceTab3 = true
-	if f == ChatEdit_GetActiveWindow() then
+	f.at3curMatch = 0
+	f.at3matches = {}
+
+	if ChatEdit_CustomTabPressed and isChatEditBox(f) then
+		chatEditBoxes[f] = true
+
+		if customTabHooked then return end
+		customTabHooked = true
+
 		local origCTP = ChatEdit_CustomTabPressed
-		function ChatEdit_CustomTabPressed(...)
-			if AceTab:OnTabPressed(f) then
-				return origCTP(...)
-			else
+		function ChatEdit_CustomTabPressed(editBox, ...)
+			if chatEditBoxes[editBox] and not AceTab:OnTabPressed(editBox) then
 				return true
 			end
+			return origCTP(editBox, ...)
 		end
 	else
 		local origOTP = f:GetScript('OnTabPressed')
@@ -57,8 +79,6 @@ local function hookFrame(f)
 			end
 		end)
 	end
-	f.at3curMatch = 0
-	f.at3matches = {}
 end
 
 local fallbacks, notfallbacks = {}, {}  -- classifies completions into those which have preconditions and those which do not.  Those without preconditions are only considered if no other completions have matches.
